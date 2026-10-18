@@ -17,7 +17,7 @@ Documentation:  <https://jixiuf.github.io/my_autohotkey_scripts/anything-doc.htm
 
 - [ ] popup anything window on current monitor
 - [x] new action: MoveWindowToMouseMonitor
-  - [ ] new action: rescue off-screen window (move it to center of current monitor)
+  - [x] new action: rescue off-screen window (move it to center of current monitor)
 - [ ] new action: MoveWindowTo{Next,Prev}Monitor
 
 #### virtual desktop integration - windows 10/11 virtual desktop

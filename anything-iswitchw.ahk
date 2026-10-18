@@ -37,6 +37,22 @@ anything_wsext_locate_executable(candidate)
     }
 }
 
+;;[Action} : move window to monitor center (rescue off-screen window)
+; keybinding: TODO
+anything_wsext_move_to_monitor_center(candidate)
+{
+    hWnd := candidate[2]
+    WinActivate ,ahk_id  %hWnd%
+
+    GetMonitorRects()
+
+    MouseGetPos, xpos, ypos
+    mouseMon := PointInWhichMonitor(xpos, ypos)
+    OutputDebug,mouse monitor: %mouseMon% (xpos=%xpos%, ypos=%ypos%)
+
+    MoveWindowToMonitorCenter(hWnd, mouseMon)
+}
+
 ;;[Action} : move window to current monitor (where mouse cursor in)
 ; keybinding: TODO
 anything_wsext_move_to_mouse_monitor(candidate)
@@ -60,9 +76,11 @@ anything_wsext_move_to_mouse_monitor(candidate)
 }
 
 
-
 anything_window_switcher_source["action"].Push("anything_wsext_locate_executable")
 anything_window_switcher_source["action_desc"].Push("Locate application in File Manager")
+
+anything_window_switcher_source["action"].Push("anything_wsext_move_to_monitor_center")
+anything_window_switcher_source["action_desc"].Push("Move Window to Monitor Center (Rescue off-screen window)")
 
 SysGet, moncount, MonitorCount
 if (moncount > 1) {
