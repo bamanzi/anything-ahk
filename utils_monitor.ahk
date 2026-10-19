@@ -103,6 +103,8 @@ IsPointInMonitor(ptX, ptY, monitor)
 PointInWhichMonitor(ptX, ptY)
 {
     global ALL_MONITOR_RECTS
+    GetMonitorRects()
+
     for index, monitor in ALL_MONITOR_RECTS
     {
         if IsPointInMonitor(ptX, ptY, monitor)
@@ -115,10 +117,7 @@ PointInWhichMonitor(ptX, ptY)
 GetMouseMonitor()
 {
     global ALL_MONITOR_RECTS
-    if (ALL_MONITOR_RECTS.length() == 0)
-    {
-        GetMonitorRects()
-    }
+    GetMonitorRects()
 
     if (ALL_MONITOR_RECTS.length() == 1)
     {
@@ -126,6 +125,7 @@ GetMouseMonitor()
     }
     else
     {
+        CoordMode,Mouse,Screen
         MouseGetPos, mouseX, mouseY
         return PointInWhichMonitor(mouseX, mouseY)
     }

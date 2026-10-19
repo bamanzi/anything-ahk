@@ -44,8 +44,7 @@ anything_wsext_move_to_monitor_center(candidate)
     hWnd := candidate[2]
     WinActivate ,ahk_id  %hWnd%
 
-    GetMonitorRects()
-
+    CoordMode,Mouse,Screen
     MouseGetPos, xpos, ypos
     mouseMon := PointInWhichMonitor(xpos, ypos)
     OutputDebug,mouse monitor: %mouseMon% (xpos=%xpos%, ypos=%ypos%)
