@@ -5,6 +5,7 @@
 SetWorkingDir %A_ScriptDir%
 #include ahk_scripts\anything.ahk
 #include ahk_scripts\anything-window-switch.ahk
+#include VD\VD.ahk
 #include utils_monitor.ahk
 
 ;;[Action} : locate application executable in File Manager

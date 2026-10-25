@@ -1,0 +1,4 @@
+[submodule "VD"]
+	path = VD
+	url = https://github.com/FuPeiJiang/VD.ahk.git
+	branch = class_VD
