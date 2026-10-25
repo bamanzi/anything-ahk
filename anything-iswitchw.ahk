@@ -103,6 +103,9 @@ anything_wsext_move_to_current_desktop(candidate)
 ;; wrap anything_ws_get_win_candidates() with additional VD number
 anything_ws_get_win_candidates_with_VD()
 {
+    global anything_ws_icon_imageListId
+    global anything_properties
+
     candidates := anything_ws_get_win_candidates()
 
     if (A_DetectHiddenWindows != "On")
@@ -124,6 +127,14 @@ anything_ws_get_win_candidates_with_VD()
             wininfo[1] := display . "@VD" . vdOfWin
             candidatesWithVD.push(wininfo)
         }
+    }
+
+    ;; get icons for all windows
+    anything_ws_icon_imageListId := IL_Create(candidatesWithVD.MaxIndex(), 5, anything_properties["anything_use_large_icon"])
+    for key,candidate in candidatesWithVD
+    {
+        this_id:= candidate[2]
+        anything_add_window_icon_2_imageList(this_id, anything_properties["anything_use_large_icon"], anything_ws_icon_imageListId)
     }
     return candidatesWithVD
 }
