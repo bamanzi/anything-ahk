@@ -53,6 +53,10 @@ anything_wsext_move_to_monitor_center(candidate)
     MoveWindowToMonitorCenter(hWnd, mouseMon)
 }
 
+;;===================================
+;; MULTIPLE MONITORS
+;;===================================
+
 ;;[Action} : move window to current monitor (where mouse cursor in)
 ; keybinding: TODO
 anything_wsext_move_to_mouse_monitor(candidate)
@@ -75,6 +79,58 @@ anything_wsext_move_to_mouse_monitor(candidate)
     MoveActiveWindowToCurrentMonitor(moncount - 1)
 }
 
+;;===========================================
+;; VIRTUAL DESKTOPS (WINDOWS 10/11 BUILT-IN)
+;;===========================================
+
+;;[Action} : move window to current virtual desktop
+; keybinding: TODO
+anything_wsext_move_to_current_desktop(candidate)
+{
+    hWnd := candidate[2]
+
+    curDesk := VD.getCurrentDesktopNum()
+    winDesk := VD.getDesktopNumOfWindow("ahk_id " . hWnd)
+
+    ;; 0 means "Show on all desktops"
+    if (winDesk == 0) or (winDesk == curDesk)
+    {
+        return
+    }
+    VD.MoveWindowToCurrentDesktop("ahk_id " . hWnd)
+}
+
+;; wrap anything_ws_get_win_candidates() with additional VD number
+anything_ws_get_win_candidates_with_VD()
+{
+    candidates := anything_ws_get_win_candidates()
+
+    if (A_DetectHiddenWindows != "On")
+    {
+        return candidates
+    }
+
+    candidatesWithVD :=Array()
+    Loop % candidates.Length()
+    {
+        wininfo := candidates[A_Index]
+        display := wininfo[1]
+        hwnd := wininfo[2]
+        title := wininfo[3]
+
+        vdOfWin := VD.getDesktopNumOfWindow("ahk_id " . hwnd)
+        if (vdOfWin >= 0)
+        {
+            wininfo[1] := display . "@VD" . vdOfWin
+            candidatesWithVD.push(wininfo)
+        }
+    }
+    return candidatesWithVD
+}
+
+;;===================================
+;; MAIN
+;;===================================
 
 anything_window_switcher_source["action"].Push("anything_wsext_locate_executable")
 anything_window_switcher_source["action_desc"].Push("Locate application in File Manager")
@@ -82,23 +138,34 @@ anything_window_switcher_source["action_desc"].Push("Locate application in File 
 anything_window_switcher_source["action"].Push("anything_wsext_move_to_monitor_center")
 anything_window_switcher_source["action_desc"].Push("Move Window to Monitor Center (Rescue off-screen window)")
 
+;; multiple monitor
 SysGet, moncount, MonitorCount
 if (moncount > 1) {
     anything_window_switcher_source["action"].Push("anything_wsext_move_to_mouse_monitor")
     anything_window_switcher_source["action_desc"].Push("Move to Current Monitor (where mouse cursor in)")
 }
 
-;;anything_window_switcher_source["candidate"]:="anything_ws_get_win_candidates"
+;; virtual desktop
+if VD.getCount()>1
+{
+    anything_window_switcher_source["action"].Push("anything_wsext_move_to_current_desktop")
+    anything_window_switcher_source["action_desc"].Push("Move window to current desktop")
+
+    anything_window_switcher_source["candidate"] := "anything_ws_get_win_candidates_with_VD"
+}
+
+
+
 
 anything_window_switcher_source["anything-execute-action-at-once-if-one"]:="no"
 
-
+#+Tab::
 #Tab::
     ;; auto-adjust anything window size by screen size
     SysGet, mon, MonitorWorkArea, 1
     mon_width := (monRight - monLeft) * 96 / A_ScreenDPI
     mon_height :=(monBottom - monTop) * 96 / A_ScreenDPI
-    
+
     ;; TODO: [multi-monitor] show anything window in current (mouse) monitor
 
     my_anything_properties:=Object()
@@ -107,6 +174,11 @@ anything_window_switcher_source["anything-execute-action-at-once-if-one"]:="no"
     my_anything_properties["anything_use_large_icon"]:=1
     my_anything_properties["FontSize"]:= 15
 
+    if (GetKeyState("LShift", "P")==1) {
+        DetectHiddenWindows,On
+    } else {
+        DetectHiddenWindows,Off
+    }
     sources:=Array()
     sources.insert(anything_window_switcher_source)
     anything_multiple_sources_with_properties(sources,my_anything_properties)

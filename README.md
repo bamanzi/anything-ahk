@@ -23,9 +23,9 @@ Documentation:  <https://jixiuf.github.io/my_autohotkey_scripts/anything-doc.htm
 #### virtual desktop integration - windows 10/11 virtual desktop
 
 - [ ] additional column: VD number
-- [ ] toggle: show all windows on current desktop / all desktops
-- [ ] switch to window on other desktop
-- [ ] move window to current desktop
+- [x] show all windows on current desktop / all desktops
+- [x] switch to window on other desktop
+- [x] move window to current desktop
 
 #### virtual desktop integration - dexpot
 
