@@ -101,7 +101,7 @@ anything_wsext_move_to_current_desktop(candidate)
 }
 
 ;; wrap anything_ws_get_win_candidates() with additional VD number
-anything_ws_get_win_candidates_with_VD()
+anything_ws_get_win_candidates_with_VD(expectVD)
 {
     global anything_ws_icon_imageListId
     global anything_properties
@@ -121,11 +121,34 @@ anything_ws_get_win_candidates_with_VD()
         hwnd := wininfo[2]
         title := wininfo[3]
 
-        vdOfWin := VD.getDesktopNumOfWindow("ahk_id " . hwnd)
-        if (vdOfWin >= 0)
+        winVD := VD.getDesktopNumOfWindow("ahk_id " . hwnd)
+        if (winVD >= 0)
         {
-            wininfo[1] := display . "@VD" . vdOfWin
-            candidatesWithVD.push(wininfo)
+            show := false
+            if (expectVD==-1) ;; show windows of current desktop
+            {
+                ;; windows of other desktops would be filtered by 'DetectHiddenWindows,Off'
+                show := true
+            }
+            else if (expectVD>0 && expectVD<9)
+            {
+                show := (winVD==expectVD || winVD==0)
+            }
+            Else if (expectVD==0) ;; pinned windows
+            {
+                show := winVD==0
+            }
+            else ;; expectedVD=9: all desktops
+            {
+                show := true
+            }
+            
+            if (show)
+            {
+                wininfo[1] := display . "@VD" . winVD
+                OutputDebug,add window to list: VD=%winVD%, title=%display%
+                candidatesWithVD.push(wininfo)
+            }
         }
     }
 
@@ -137,6 +160,38 @@ anything_ws_get_win_candidates_with_VD()
         anything_add_window_icon_2_imageList(this_id, anything_properties["anything_use_large_icon"], anything_ws_icon_imageListId)
     }
     return candidatesWithVD
+}
+
+;; pinned windows
+anything_ws_get_win_candidates_with_VD0()
+{
+    return anything_ws_get_win_candidates_with_VD(0)
+}
+;; all windows on virtual desktop #1
+anything_ws_get_win_candidates_with_VD1()
+{
+    return anything_ws_get_win_candidates_with_VD(1)
+}
+
+anything_ws_get_win_candidates_with_VD2()
+{
+    return anything_ws_get_win_candidates_with_VD(2)
+}
+
+anything_ws_get_win_candidates_with_VD3()
+{
+    return anything_ws_get_win_candidates_with_VD(3)
+}
+
+anything_ws_get_win_candidates_with_VD4()
+{
+    return anything_ws_get_win_candidates_with_VD(4)
+}
+
+;; windows on all virtual desktops
+anything_ws_get_win_candidates_with_VD9()
+{
+    return anything_ws_get_win_candidates_with_VD(9)
 }
 
 ;;===================================
@@ -161,17 +216,20 @@ if VD.getCount()>1
 {
     anything_window_switcher_source["action"].Push("anything_wsext_move_to_current_desktop")
     anything_window_switcher_source["action_desc"].Push("Move window to current desktop")
-
-    anything_window_switcher_source["candidate"] := "anything_ws_get_win_candidates_with_VD"
 }
 
-
-
-
-anything_window_switcher_source["anything-execute-action-at-once-if-one"]:="no"
-
-#+Tab::
-#Tab::
+;; Show only desktops on virtual desktop
+;; -1: current desktop
+;; 9: all desktops
+;; 0: pinned windows
+;; 1: first virtual desktop
+;; 2:
+;; 3:
+;; 4:
+anything_iswitchw(targetVD:=-1)
+{
+    global anything_window_switcher_source
+    
     ;; auto-adjust anything window size by screen size
     SysGet, mon, MonitorWorkArea, 1
     mon_width := (monRight - monLeft) * 96 / A_ScreenDPI
@@ -185,12 +243,28 @@ anything_window_switcher_source["anything-execute-action-at-once-if-one"]:="no"
     my_anything_properties["anything_use_large_icon"]:=1
     my_anything_properties["FontSize"]:= 15
 
-    if (GetKeyState("LShift", "P")==1) {
-        DetectHiddenWindows,On
-    } else {
+    if (targetVD<0 || VD.getCount()<=1) {
+        ;; current virtual desktop
         DetectHiddenWindows,Off
+        anything_window_switcher_source["candidate"] := "anything_ws_get_win_candidates"
+    } else {
+        DetectHiddenWindows,On
+        OutputDebug,setting candidate function to 'anything_ws_get_win_candidates_with_VD%targetVD%'
+        anything_window_switcher_source["candidate"] := "anything_ws_get_win_candidates_with_VD" . targetVD
     }
+
+    anything_window_switcher_source["anything-execute-action-at-once-if-one"]:="no"
+
     sources:=Array()
     sources.insert(anything_window_switcher_source)
     anything_multiple_sources_with_properties(sources,my_anything_properties)
-return
+    return
+}
+
+#Tab::anything_iswitchw(-1)
+#+Tab::anything_iswitchw(9)
+#`::anything_iswitchw(0)
+#F1::anything_iswitchw(1)
+#F2::anything_iswitchw(2)
+#F3::anything_iswitchw(3)
+#F4::anything_iswitchw(4)
