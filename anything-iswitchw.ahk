@@ -53,6 +53,73 @@ anything_wsext_move_to_monitor_center(candidate)
     MoveWindowToMonitorCenter(hWnd, mouseMon)
 }
 
+;; enumerate all windows of current application
+anything_ws_get_win_candidates_same_exe()
+{
+    global anything_ws_icon_imageListId
+    global anything_wid
+    global anything_properties
+    global  exclude_windows_by_class
+    global anything_window_switcher_with_assign_keys_candidates
+
+    WinGetClass, win_class, A
+    WinGet, exe_path, ProcessPath, A
+
+    candidates :=Array()
+    WinGet, id, list, ahk_class %win_class% ahk_exe %exe_path%
+    Loop, %id%
+    {
+        candidate:=Array()
+        StringTrimRight, this_id, id%a_index%, 0
+        WinGetTitle, title, ahk_id %this_id%
+        WinGetClass, activeWinClass ,ahk_id %this_id%
+
+        ; FIXME: windows with empty titles?
+        if title =
+            continue
+
+        ; exclude "current anything window"
+        if anything_wid and anything_wid = this_id
+        {
+            continue
+        }
+
+        ; don't add the switcher window
+        ; if switcher_id = %this_id%
+        ;   continue
+        if (anything_window_switcher_with_assign_keys_candidates[this_id])
+        {
+          display:= anything_ws_get_processname(this_id) . " _ " .  anything_window_switcher_with_assign_keys_candidates[this_id]  . " _ " . title
+        }else
+        {
+          display:= anything_ws_get_processname(this_id) . " _ " . title
+        }
+
+        candidate.insert(display)
+        candidate.insert(this_id)
+        candidate.insert(title)
+        candidates.insert(candidate)
+    }
+
+    ;;;;;;;;;;;;;;;;;;;start (if window count >=2 ,move previous activated window first);;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+    if(candidates.MaxIndex() >1)
+    {
+        candidates.insert(2, candidates.remove(1))
+    }
+    ;;;;;;;;;;;;;;;;;;;end (if window count >=2 ,move previous activated window first);;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+    ;;;;;;;;;;;;;;;;;;;start (get icons for all windows);;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+    anything_ws_icon_imageListId := IL_Create(candidates.MaxIndex(),5,anything_properties["anything_use_large_icon"])
+    for key,candidate in candidates
+    {
+        this_id:= candidate[2]
+        anything_add_window_icon_2_imageList(this_id,anything_properties["anything_use_large_icon"],anything_ws_icon_imageListId)
+    }
+    ;;;;;;;;;;;;;;;;;;;;end (get icons for all windows);;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+    return candidates
+}
+
 ;;===================================
 ;; MULTIPLE MONITORS
 ;;===================================
@@ -273,9 +340,13 @@ anything_iswitchw(func_enum_candidates)
 }
 
 #Tab:: anything_iswitchw("anything_ws_get_win_candidates")
+
 #+Tab::anything_iswitchw("anything_ws_get_win_candidates_with_VD_all")
 #`::   anything_iswitchw("anything_ws_get_win_candidates_with_VD_pinned")
 #F1::  anything_iswitchw("anything_ws_get_win_candidates_with_VD1")
 #F2::  anything_iswitchw("anything_ws_get_win_candidates_with_VD2")
 #F3::  anything_iswitchw("anything_ws_get_win_candidates_with_VD3")
 #F4::  anything_iswitchw("anything_ws_get_win_candidates_with_VD4")
+
+;; switch between windows of current application
+#Enter::anything_iswitchw("anything_ws_get_win_candidates_same_exe")
