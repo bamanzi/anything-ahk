@@ -101,6 +101,14 @@ anything_wsext_move_to_current_desktop(candidate)
 }
 
 ;; wrap anything_ws_get_win_candidates() with additional VD number
+;; expectVD:
+;; -1: current desktop
+;; 9: all desktops
+;; 0: pinned windows
+;; 1: first virtual desktop
+;; 2: ...
+;; 3: ...
+;; 4: ...
 anything_ws_get_win_candidates_with_VD(expectVD)
 {
     global anything_ws_icon_imageListId
@@ -163,7 +171,7 @@ anything_ws_get_win_candidates_with_VD(expectVD)
 }
 
 ;; pinned windows
-anything_ws_get_win_candidates_with_VD0()
+anything_ws_get_win_candidates_with_VD_pinned()
 {
     return anything_ws_get_win_candidates_with_VD(0)
 }
@@ -189,7 +197,7 @@ anything_ws_get_win_candidates_with_VD4()
 }
 
 ;; windows on all virtual desktops
-anything_ws_get_win_candidates_with_VD9()
+anything_ws_get_win_candidates_with_VD_all()
 {
     return anything_ws_get_win_candidates_with_VD(9)
 }
@@ -204,32 +212,12 @@ anything_window_switcher_source["action_desc"].Push("Locate application in File 
 anything_window_switcher_source["action"].Push("anything_wsext_move_to_monitor_center")
 anything_window_switcher_source["action_desc"].Push("Move Window to Monitor Center (Rescue off-screen window)")
 
-;; multiple monitor
-SysGet, moncount, MonitorCount
-if (moncount > 1) {
-    anything_window_switcher_source["action"].Push("anything_wsext_move_to_mouse_monitor")
-    anything_window_switcher_source["action_desc"].Push("Move to Current Monitor (where mouse cursor in)")
-}
 
-;; virtual desktop
-if VD.getCount()>1
-{
-    anything_window_switcher_source["action"].Push("anything_wsext_move_to_current_desktop")
-    anything_window_switcher_source["action_desc"].Push("Move window to current desktop")
-}
-
-;; Show only desktops on virtual desktop
-;; -1: current desktop
-;; 9: all desktops
-;; 0: pinned windows
-;; 1: first virtual desktop
-;; 2:
-;; 3:
-;; 4:
-anything_iswitchw(targetVD:=-1)
+anything_iswitchw(func_enum_candidates)
 {
     global anything_window_switcher_source
-    
+
+    ;; ##### anything window size & position #######
     ;; auto-adjust anything window size by screen size
     SysGet, mon, MonitorWorkArea, 1
     mon_width := (monRight - monLeft) * 96 / A_ScreenDPI
@@ -243,28 +231,51 @@ anything_iswitchw(targetVD:=-1)
     my_anything_properties["anything_use_large_icon"]:=1
     my_anything_properties["FontSize"]:= 15
 
-    if (targetVD<0 || VD.getCount()<=1) {
-        ;; current virtual desktop
+    ;; ##### candidates #######
+    if (func_enum_candidates=="anything_ws_get_win_candidates" || VD.getCount()<=1) {
+        ;; current virtual desktop only
         DetectHiddenWindows,Off
-        anything_window_switcher_source["candidate"] := "anything_ws_get_win_candidates"
     } else {
         DetectHiddenWindows,On
-        OutputDebug,setting candidate function to 'anything_ws_get_win_candidates_with_VD%targetVD%'
-        anything_window_switcher_source["candidate"] := "anything_ws_get_win_candidates_with_VD" . targetVD
+    }
+    OutputDebug,set candidate function to %func_enum_candidates%
+    anything_window_switcher_source["candidate"] := func_enum_candidates
+
+    ;;###### actions #######
+    actions := anything_window_switcher_source["action"].Clone()
+    actions_desc := anything_window_switcher_source["action_desc"].Clone()
+
+    ;; multiple monitor
+    SysGet, moncount, MonitorCount
+    if (moncount > 1) {
+        actions.Push("anything_wsext_move_to_mouse_monitor")
+        actions_desc.Push("Move to Current Monitor (where mouse cursor in)")
     }
 
-    anything_window_switcher_source["anything-execute-action-at-once-if-one"]:="no"
+    ;; virtual desktop
+    if VD.getCount()>1
+    {
+        actions.Push("anything_wsext_move_to_current_desktop")
+        actions_desc.Push("Move window to current desktop")
+    }
 
+    anything_window_switcher_source["action"] := actions
+    anything_window_switcher_source["action_desc"] := actions_desc
+
+    anything_window_switcher_source["anything-execute-action-at-once-if-one"]:="no"
+    anything_window_switcher_source["anything-execute-action-at-once-if-one-even-no-keyword"]:="no"
+
+    ;;##### finally #######
     sources:=Array()
     sources.insert(anything_window_switcher_source)
     anything_multiple_sources_with_properties(sources,my_anything_properties)
     return
 }
 
-#Tab::anything_iswitchw(-1)
-#+Tab::anything_iswitchw(9)
-#`::anything_iswitchw(0)
-#F1::anything_iswitchw(1)
-#F2::anything_iswitchw(2)
-#F3::anything_iswitchw(3)
-#F4::anything_iswitchw(4)
+#Tab:: anything_iswitchw("anything_ws_get_win_candidates")
+#+Tab::anything_iswitchw("anything_ws_get_win_candidates_with_VD_all")
+#`::   anything_iswitchw("anything_ws_get_win_candidates_with_VD_pinned")
+#F1::  anything_iswitchw("anything_ws_get_win_candidates_with_VD1")
+#F2::  anything_iswitchw("anything_ws_get_win_candidates_with_VD2")
+#F3::  anything_iswitchw("anything_ws_get_win_candidates_with_VD3")
+#F4::  anything_iswitchw("anything_ws_get_win_candidates_with_VD4")
