@@ -167,6 +167,41 @@ anything_wsext_move_to_current_desktop(candidate)
     VD.MoveWindowToCurrentDesktop("ahk_id " . hWnd)
 }
 
+anything_wsext_move_to_desktop(candidate, vd)
+{
+    hWnd := candidate[2]
+
+    curDesk := VD.getCurrentDesktopNum()
+    winDesk := VD.getDesktopNumOfWindow("ahk_id " . hWnd)
+
+    ;; 0 means "Show on all desktops"
+    if (winDesk == 0) or (winDesk == curDesk)
+    {
+        return
+    }
+    VD.MoveWindowToDesktopNum("ahk_id " . hWnd, vd)
+}
+
+anything_wsext_move_to_desktop_1(candidates)
+{
+    anything_wsext_move_to_desktop(candidates, 1)
+}
+
+anything_wsext_move_to_desktop_2(candidates)
+{
+    anything_wsext_move_to_desktop(candidates, 2)
+}
+
+anything_wsext_move_to_desktop_3(candidates)
+{
+    anything_wsext_move_to_desktop(candidates, 3)
+}
+
+anything_wsext_move_to_desktop_4(candidates)
+{
+    anything_wsext_move_to_desktop(candidates, 4)
+}
+
 ;; wrap anything_ws_get_win_candidates() with additional VD number
 ;; expectVD:
 ;; -1: current desktop
@@ -323,8 +358,19 @@ anything_iswitchw(func_enum_candidates)
     ;; virtual desktop
     if VD.getCount()>1
     {
+        actions.Push("anything_wsext_move_to_desktop_1")
+        actions.Push("anything_wsext_move_to_desktop_2")
+        actions.Push("anything_wsext_move_to_desktop_3")
+        actions.Push("anything_wsext_move_to_desktop_4")
+        actions_desc.Push("Move to Virtual Desktop 1")
+        actions_desc.Push("Move to Virtual Desktop 2")
+        actions_desc.Push("Move to Virtual Desktop 3")
+        actions_desc.Push("Move to Virtual Desktop 4")
+
         actions.Push("anything_wsext_move_to_current_desktop")
         actions_desc.Push("Move window to current desktop")
+
+        ;; TODO: pin / unpin
     }
 
     iswitchw_source["action"] := actions
