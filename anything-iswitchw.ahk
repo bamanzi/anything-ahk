@@ -283,6 +283,7 @@ anything_window_switcher_source["action_desc"].Push("Move Window to Monitor Cent
 anything_iswitchw(func_enum_candidates)
 {
     global anything_window_switcher_source
+    iswitchw_source := anything_window_switcher_source.Clone()
 
     ;; ##### anything window size & position #######
     ;; auto-adjust anything window size by screen size
@@ -306,11 +307,11 @@ anything_iswitchw(func_enum_candidates)
         DetectHiddenWindows,On
     }
     OutputDebug,set candidate function to %func_enum_candidates%
-    anything_window_switcher_source["candidate"] := func_enum_candidates
+    iswitchw_source["candidate"] := func_enum_candidates
 
     ;;###### actions #######
-    actions := anything_window_switcher_source["action"].Clone()
-    actions_desc := anything_window_switcher_source["action_desc"].Clone()
+    actions := iswitchw_source["action"].Clone()
+    actions_desc := iswitchw_source["action_desc"].Clone()
 
     ;; multiple monitor
     SysGet, moncount, MonitorCount
@@ -326,15 +327,15 @@ anything_iswitchw(func_enum_candidates)
         actions_desc.Push("Move window to current desktop")
     }
 
-    anything_window_switcher_source["action"] := actions
-    anything_window_switcher_source["action_desc"] := actions_desc
+    iswitchw_source["action"] := actions
+    iswitchw_source["action_desc"] := actions_desc
 
-    anything_window_switcher_source["anything-execute-action-at-once-if-one"]:="no"
-    anything_window_switcher_source["anything-execute-action-at-once-if-one-even-no-keyword"]:="no"
+    iswitchw_source["anything-execute-action-at-once-if-one"]:="no"
+    iswitchw_source["anything-execute-action-at-once-if-one-even-no-keyword"]:="no"
 
     ;;##### finally #######
-    sources:=Array()
-    sources.insert(anything_window_switcher_source)
+    sources := Array()
+    sources.insert(iswitchw_source)
     anything_multiple_sources_with_properties(sources,my_anything_properties)
     return
 }
